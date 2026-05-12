@@ -12,8 +12,16 @@ public class OrderPool {
   // Bit Masks for sanity check price and quantity
   private final long SANITY_AND_PRICE_BIT_MASK = 0x7FFFFFFFL;
 
+  // Used to zero-out the top 32 bits of an order when the last order is cancelled
+  // or gets matched. This ensures the presence bit is set to 0 after
+  // cancellation/matching
+  private final long LAST_ORDER_CANCEL_OR_PROCESS_MASK = 0xFFFFFFFFL;
+
   // An array implementation of an instrusive linked list for storing order data
   private long[] orderData = new long[RESTING_ORDERS];
+
+  // Constants
+  private final int INVALID_INDEX = -1;
 
   // Tracks the next free index in the intrusive linked list
   int next = 0;
@@ -30,13 +38,13 @@ public class OrderPool {
 
   public int placeOrder(long price, long quantity, boolean sell_side) {
     // If orderData is full, reject incoming order
-    if (next == -1) {
-      return -1;
+    if (next == INVALID_INDEX) {
+      return INVALID_INDEX;
     }
 
     // Update pointers to maintain a valid chain in orderData
     int currIndex = next;
-    next = (int) (orderData[currIndex] & SANITY_AND_PRICE_BIT_MASK);
+    next = (int) orderData[currIndex];
 
     // Clear out entire order data before setting new value
     // Prevents data corruption while reusing previously allocated
@@ -59,11 +67,9 @@ public class OrderPool {
   }
 
   public void cancelOrder(int index) {
-    // Set the presence bit as 0
-    orderData[index] &= ~PRESENCE_BIT_MASK;
-
     // Swap pointers to maintain a valid chain in orderData
-    orderData[index] = next;
+    // The presence bit gets set as 0 automatically
+    orderData[index] = next & LAST_ORDER_CANCEL_OR_PROCESS_MASK;
     next = index;
   }
 
@@ -87,6 +93,7 @@ public class OrderPool {
     orderData[index] |= (quantity << QUANTITY_BIT_RANGE);
   }
 
+  // DEBUG
   public long[] getOrders() {
     return orderData;
   }

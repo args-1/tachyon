@@ -1,8 +1,8 @@
-# Project Specification: Redshift
+# Project Specification: Tachyon
 ## Ultra-Low Latency High-Throughput Matching Engine
 
 ### 1. Project Overview
-Redshift is a limit order book (LOB) matching engine designed for extreme performance. The goal is to process millions of orders per second with sub-100 microsecond tail latency (P99.9) using the LMAX Disruptor pattern and mechanical sympathy principles in Java 21+.
+Tachyon is a limit order book (LOB) matching engine designed for extreme performance. The goal is to process millions of orders per second with sub-100 microsecond tail latency (P99.9) using the LMAX Disruptor pattern and mechanical sympathy principles in Java 21+.
 
 ---
 

@@ -2,6 +2,6 @@
 
 (
   cd build
-  java com.ton618.redshift.state.TestOrderPool $*
+  java com.ton618.tachyon.state.TestOrderPool $*
 )
 

@@ -1,18 +1,35 @@
 package com.ton618.tachyon.state;
 
+import java.util.Arrays;
+
+import com.ton618.tachyon.utils.Constants;
+import static com.ton618.tachyon.utils.Constants.*;
+
+
 public class PriceRegistry {
 
   // private final float TICK_SIZE = 0.01F;
 
+  // A Hierarchical Bitmap to store different price levels. Has constant time
+  // fetch and writes
   private long l0 = 0L;
   private long[] l1 = new long[64];
   private long[] l2 = new long[64 * 64];
   private long[] l3 = new long[64 * 64 * 64];
 
+  // Price Headers
+  long[] priceHeaders = new long[MAX_PRICE_AND_QUANTITY]; // maximum supported price = number of bits in l3
+
+  {
+    Arrays.fill(priceHeaders, -1L);
+  }
+
   public void add(int price) {
-    // Right shifting bits by 6 is equivalent to dividing it with 64(2^6)
-    // As division is a expensive operation using bit shifts instead
-    // Similarly to find out the bit position instead of a '%' bitwise and is used
+    /*
+     * Right shifting bits by 6 is equivalent to dividing it with 64(2^6)
+     * As division is an expensive operation using bit shifts instead
+     * Similarly to find out the bit position instead of a '%' bitwise and is used
+     */
 
     // The indices denote which long to operate on in the long[]
     int l3Index = price >>> 6;
@@ -25,13 +42,16 @@ public class PriceRegistry {
     int l1Bit = l2Index & 63;
     int l0Bit = l1Index & 63;
 
-    // Set the price
-    // Nested branches are used here instead of setting individual bits
-    // As setting bits at individual bits invalidates the entire cache line for each
-    // level, causing cache thrashing. Also, in a real market scenario as the bids
-    // tend to stick together at a certain price level, most of the time currState
-    // will not be 0, hence the first if statement will be false, and the rest of
-    // the nested branches will not be executed
+    /*
+     * Set the price
+     * 
+     * Nested branches are used here instead of setting individual bits
+     * As setting bits at individual bits invalidates the entire cache line for each
+     * level, causing cache thrashing. Also, in a real market scenario as the bids
+     * tend to stick together at a certain price level, most of the time currState
+     * will not be 0, hence the first if statement will be false, and the rest of
+     * the nested branches will not be executed
+     */
     long currState = l3[l3Index];
     l3[l3Index] |= (1L << l3Bit);
 
@@ -103,8 +123,29 @@ public class PriceRegistry {
     int index = Long.numberOfTrailingZeros(l0);
     index = (index << 6) + Long.numberOfTrailingZeros(l1[index]);
     index = (index << 6) + Long.numberOfTrailingZeros(l2[index]);
-    int price = (index << 6) + Long.numberOfTrailingZeros(l3[index]);
+    return (index << 6) + Long.numberOfTrailingZeros(l3[index]);
+  }
 
-    return price;
+  public void addPriceHeader(int price, int head, int tail) {
+    priceHeaders[price] = (long) head << 32;
+    priceHeaders[price] |= tail & Constants.BOTTOM_32_BIT_MASK;
+  }
+
+  public int getHead(int price) {
+    return (int) (priceHeaders[price] >> 32);
+  }
+
+  public void setHead(int price, int head) {
+    priceHeaders[price] &= BOTTOM_32_BIT_MASK;
+    priceHeaders[price] |= (long) head << 32;
+  }
+
+  public void setTail(int price, int tail) {
+    priceHeaders[price] &= TOP_32_BIT_MASK;
+    priceHeaders[price] |= (tail & BOTTOM_32_BIT_MASK);
+  }
+
+  public int getTail(int price) {
+    return (int) priceHeaders[price];
   }
 }

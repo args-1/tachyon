@@ -50,6 +50,3 @@
 * **Key Problems to Tackle:**
 * **Thread Containment:** Utilizing a single-writer ring buffer pattern (Disruptor) to feed the engine sequentially without lock contention.
 * **Zero-Copy Transport:** Interfacing with low-latency transport protocols (like Aeron UDP) to handle rapid market data dissemination and order ingress.
-
-
-
